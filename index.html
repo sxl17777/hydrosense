@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Water Reminder</title>
+
+  <style>
+    :root{
+      --maroon:#7a0f0f;
+      --maroon-dark:#5b0b0b;
+      --white:#ffffff;
+      --muted:#f5f2f2;
+      --danger:#c62828;
+      --radius:12px;
+      --shadow:0 6px 18px rgba(0,0,0,0.08);
+      font-family: Inter, system-ui, Arial;
+    }
+
+    html,body{
+      height:100%;
+      margin:0;
+      background:linear-gradient(180deg,var(--white),var(--muted));
+    }
+
+    .container{
+      min-height:100vh;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:32px;
+    }
+
+    .card{
+      width:100%;
+      max-width:860px;
+      background:var(--white);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      padding:28px;
+    }
+
+    .header{
+      display:flex;
+      gap:16px;
+      align-items:center;
+      margin-bottom:18px;
+      justify-content:space-between;
+    }
+
+    .left-header{
+      display:flex;
+      gap:16px;
+      align-items:center;
+    }
+
+    .logo{
+      width:56px;
+      height:56px;
+      border-radius:10px;
+      background:linear-gradient(135deg,var(--maroon),var(--maroon-dark));
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      overflow:hidden;
+      position:relative;
+    }
+
+    .logo img{
+      width:100%;
+      height:100%;
+      object-fit:cover;
+    }
+
+    .logo.logo-fallback::after{
+      content:"W";
+      color:white;
+      font-weight:bold;
+      position:absolute;
+    }
+
+    h1{
+      margin:0;
+      color:var(--maroon-dark);
+    }
+
+    select, button{
+      font-family:inherit;
+    }
+
+    .lang-select{
+      padding:8px;
+      border-radius:8px;
+      border:1px solid #ccc;
+    }
+
+    form{
+      display:grid;
+      grid-template-columns:repeat(2,1fr);
+      gap:12px;
+    }
+
+    .field{
+      display:flex;
+      flex-direction:column;
+    }
+
+    label{
+      font-weight:600;
+      margin-bottom:6px;
+    }
+
+    select{
+      padding:10px;
+      border-radius:8px;
+      border:1px solid #ccc;
+    }
+
+    .error{
+      border:2px solid var(--danger) !important;
+      background:#fff5f5;
+    }
+
+    .actions{
+      grid-column:1/-1;
+      margin-top:10px;
+    }
+
+    button{
+      background:var(--maroon);
+      color:white;
+      border:none;
+      padding:10px 16px;
+      border-radius:8px;
+      cursor:pointer;
+    }
+
+    .result{
+      margin-top:16px;
+      padding:12px;
+      background:#f9f4f4;
+      border-radius:8px;
+    }
+
+    [dir="rtl"]{
+      direction:rtl;
+    }
+
+    @media (max-width:720px){
+      form{grid-template-columns:1fr;}
+    }
+  </style>
+</head>
+
+<body>
+<div class="container">
+  <div class="card">
+
+    <div class="header">
+      <div class="left-header">
+        <div class="logo">
+          <img src="images/logo.png"
+            onerror="this.style.display='none'; this.parentElement.classList.add('logo-fallback');">
+        </div>
+        <h1 id="title">Water Reminder</h1>
+      </div>
+
+      <select class="lang-select" onchange="setLang(this.value)">
+        <option value="en">English</option>
+        <option value="ar">العربية (قطري)</option>
+      </select>
+    </div>
+
+    <form>
+
+      <div class="field">
+        <label id="ageLabel">Age range</label>
+        <select id="age">
+          <option value="">Select</option>
+          <option value="5-11">5–11</option>
+          <option value="12-18">12–18</option>
+          <option value="19-25">19–25</option>
+          <option value="25+">25+</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label id="activityLabel">Activity</label>
+        <select id="activity">
+          <option value="">Select</option>
+          <option value="active">Active</option>
+          <option value="not">Not active</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label id="climateLabel">Climate</label>
+        <select id="climate">
+          <option value="moderate">Moderate</option>
+          <option value="hot">Hot</option>
+          <option value="cool">Cool</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label id="unitsLabel">Units</label>
+        <select id="units">
+          <option value="liters">Liters</option>
+          <option value="ml">Milliliters</option>
+          <option value="cups">Cups (240 ml)</option>
+        </select>
+      </div>
+
+      <div class="actions">
+        <button type="button" id="btn" onclick="calc()">Calculate</button>
+      </div>
+
+    </form>
+
+    <div class="result" id="result" hidden></div>
+
+  </div>
+</div>
+
+<script>
+const CUP = 240;
+const MAX = 4.5;
+
+let lang = "en";
+
+const i18n = {
+  en:{
+    title:"Water Reminder",
+    age:"Age range",
+    activity:"Activity",
+    climate:"Climate",
+    units:"Units",
+    calc:"Calculate",
+    select:"Select",
+    active:"Active",
+    not:"Not active",
+    moderate:"Moderate",
+    hot:"Hot",
+    cool:"Cool",
+    need:"You need",
+    drink:"Drink 1 cup every",
+    cupEq:"1 cup = 240 ml",
+    liters:"Liters",
+    ml:"Milliliters",
+    cups:"Cups"
+  },
+  ar:{
+    title:"تذكير شرب الماء",
+    age:"العمر",
+    activity:"النشاط",
+    climate:"المناخ",
+    units:"الوحدات",
+    calc:"احسب",
+    select:"اختر",
+    active:"نشط",
+    not:"غير نشط",
+    moderate:"معتدل",
+    hot:"حار",
+    cool:"بارد",
+    need:"تحتاج",
+    drink:"اشرب كوب واحد كل",
+    cupEq:"1 كوب = 240 مل",
+    liters:"لترات",
+    ml:"مليلتر",
+    cups:"أكواب"
+  }
+};
+
+function setLang(value){
+  lang = value;
+  document.documentElement.setAttribute("dir", lang==="ar" ? "rtl" : "ltr");
+
+  const t = i18n[lang];
+
+  document.getElementById("title").innerText = t.title;
+  document.getElementById("ageLabel").innerText = t.age;
+  document.getElementById("activityLabel").innerText = t.activity;
+  document.getElementById("climateLabel").innerText = t.climate;
+  document.getElementById("unitsLabel").innerText = t.units;
+  document.getElementById("btn").innerText = t.calc;
+
+  document.querySelector("#activity option[value='active']").innerText = t.active;
+  document.querySelector("#activity option[value='not']").innerText = t.not;
+
+  document.querySelector("#climate option[value='moderate']").innerText = t.moderate;
+  document.querySelector("#climate option[value='hot']").innerText = t.hot;
+  document.querySelector("#climate option[value='cool']").innerText = t.cool;
+
+  // units translation
+  document.querySelector("#units option[value='liters']").innerText = t.liters;
+  document.querySelector("#units option[value='ml']").innerText = t.ml;
+  document.querySelector("#units option[value='cups']").innerText = t.cups;
+
+  document.querySelectorAll("option[value='']")[0].innerText = t.select;
+}
+
+function ceil(x){ return Math.ceil(x); }
+
+function validate(){
+  let ok = true;
+  ["age","activity"].forEach(id=>{
+    const el = document.getElementById(id);
+    if(!el.value){
+      el.classList.add("error");
+      ok = false;
+    } else {
+      el.classList.remove("error");
+    }
+  });
+  return ok;
+}
+
+function formatTime(minutes){
+  const h = Math.floor(minutes/60);
+  const m = minutes%60;
+  if(h && m) return `${h}h ${m}m`;
+  if(h) return `${h}h`;
+  return `${m}m`;
+}
+
+function calc(){
+  if(!validate()) return;
+
+  const t = i18n[lang];
+
+  const age = document.getElementById("age").value;
+  const activity = document.getElementById("activity").value;
+  const climate = document.getElementById("climate").value;
+  const units = document.getElementById("units").value;
+
+  let base = 2;
+
+  if(age==="5-11") base = 1.2;
+  if(age==="12-18") base = 1.8;
+  if(age==="19-25") base = 2.4;
+  if(age==="25+") base = 2.2;
+
+  if(activity==="active") base += 0.8;
+  if(climate==="hot") base *= 1.15;
+  if(climate==="cool") base *= 0.95;
+
+  base = Math.min(base, MAX);
+
+  let liters = ceil(base*100)/100;
+
+  let display = liters;
+  let label = t.liters;
+
+  if(units==="ml"){
+    display = ceil(liters*1000);
+    label = t.ml;
+  }
+
+  if(units==="cups"){
+    display = ceil((liters*1000)/CUP);
+    label = t.cups;
+  }
+
+  const cups = ceil((liters*1000)/CUP);
+
+  const ACTIVE_MINUTES = 16*60;
+  const interval = Math.max(15, Math.round(ACTIVE_MINUTES/cups));
+
+  const formatted = formatTime(interval);
+
+  document.getElementById("result").hidden = false;
+  document.getElementById("result").innerHTML =
+    `<div>${t.need} ${display} ${label} per day</div>
+     <div>${t.drink} ${formatted} (${t.cupEq})</div>`;
+}
+
+setLang("en");
+</script>
+
+</body>
+</html>
